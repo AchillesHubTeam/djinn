@@ -131,9 +131,11 @@ pub async fn list_roles(ctx: &Context, guild_id: GuildId) -> anyhow::Result<Valu
 pub fn parse_channel_id(s: &str) -> anyhow::Result<ChannelId> {
     Ok(ChannelId::new(s.parse().context("invalid channel_id")?))
 }
+
 pub fn parse_user_id(s: &str) -> anyhow::Result<UserId> {
     Ok(UserId::new(s.parse().context("invalid user_id")?))
 }
-pub fn _parse_message_id(s: &str) -> anyhow::Result<MessageId> {
+
+pub fn parse_message_id(s: &str) -> anyhow::Result<MessageId> {
     Ok(MessageId::new(s.parse().context("invalid message_id")?))
 }

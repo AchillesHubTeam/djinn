@@ -78,9 +78,17 @@ pub fn can_run_tool(ctx: &AuthzContext, risk: RiskTier) -> bool {
 
 pub fn risk_for_tool(name: &str) -> RiskTier {
     match name {
-        "get_guild_info" | "list_channels" | "get_channel" | "get_recent_messages" | "get_member" | "list_roles" => RiskTier::R0Read,
-        "create_role" | "update_role" | "assign_role" | "remove_role" | "create_channel" | "update_channel" | "set_slowmode" => RiskTier::R1LowWrite,
-        "timeout_member" | "kick_member" | "purge_messages" => RiskTier::R2Mod,
+        "get_guild_info"
+        | "list_channels"
+        | "get_channel"
+        | "get_recent_messages"
+        | "get_member"
+        | "list_roles" => RiskTier::R0Read,
+        "create_role" | "update_role" | "assign_role" | "remove_role" | "create_channel"
+        | "update_channel" | "set_slowmode" => RiskTier::R1LowWrite,
+        "timeout_member" | "kick_member" | "bulk_delete_messages" | "lock_channel" => {
+            RiskTier::R2Mod
+        }
         "ban_member" | "delete_role" | "delete_channel" => RiskTier::R3HighRisk,
         _ => RiskTier::R3HighRisk,
     }

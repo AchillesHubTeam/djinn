@@ -41,3 +41,10 @@ chromadb/
 
 # Logs
 *.log
+
+# Rust / Codex artifacts
+/codex-rs/target/
+codex_agent.db
+codex_agent.db-*
+*.sqlite
+*.sqlite3

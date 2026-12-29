@@ -1,6 +1,6 @@
 use anyhow::Context as _;
-use serenity::all::{ChannelId, Context, GetMessages, GuildId, MessageId, UserId};
 use serde_json::{json, Value};
+use serenity::all::{ChannelId, Context, GetMessages, GuildId, MessageId, UserId};
 
 pub async fn get_guild_info(ctx: &Context, guild_id: GuildId) -> anyhow::Result<Value> {
     let g = guild_id
@@ -17,17 +17,26 @@ pub async fn get_guild_info(ctx: &Context, guild_id: GuildId) -> anyhow::Result<
     }))
 }
 
-pub async fn list_channels(ctx: &Context, guild_id: GuildId, limit: usize) -> anyhow::Result<Value> {
-    let mut chans = guild_id.channels(&ctx.http).await.context("list channels")?;
+pub async fn list_channels(
+    ctx: &Context,
+    guild_id: GuildId,
+    limit: usize,
+) -> anyhow::Result<Value> {
+    let mut chans = guild_id
+        .channels(&ctx.http)
+        .await
+        .context("list channels")?;
     let mut items: Vec<_> = chans
         .drain()
-        .map(|(id, c)| json!({
-            "id": id.to_string(),
-            "name": c.name,
-            "kind": format!("{:?}", c.kind),
-            "parent_id": c.parent_id.map(|p| p.to_string()),
-            "position": c.position,
-        }))
+        .map(|(id, c)| {
+            json!({
+                "id": id.to_string(),
+                "name": c.name,
+                "kind": format!("{:?}", c.kind),
+                "parent_id": c.parent_id.map(|p| p.to_string()),
+                "position": c.position,
+            })
+        })
         .collect();
     items.sort_by(|a, b| a["position"].as_i64().cmp(&b["position"].as_i64()));
     items.truncate(limit.clamp(1, 100));
@@ -35,7 +44,10 @@ pub async fn list_channels(ctx: &Context, guild_id: GuildId, limit: usize) -> an
 }
 
 pub async fn get_channel(ctx: &Context, channel_id: ChannelId) -> anyhow::Result<Value> {
-    let ch = channel_id.to_channel(&ctx.http).await.context("get channel")?;
+    let ch = channel_id
+        .to_channel(&ctx.http)
+        .await
+        .context("get channel")?;
     let guild_ch = ch.guild().context("not a guild channel")?;
     Ok(json!({
         "id": guild_ch.id.to_string(),
@@ -48,27 +60,40 @@ pub async fn get_channel(ctx: &Context, channel_id: ChannelId) -> anyhow::Result
     }))
 }
 
-pub async fn get_recent_messages(ctx: &Context, channel_id: ChannelId, limit: u8) -> anyhow::Result<Value> {
+pub async fn get_recent_messages(
+    ctx: &Context,
+    channel_id: ChannelId,
+    limit: u8,
+) -> anyhow::Result<Value> {
     let msgs = channel_id
         .messages(&ctx.http, GetMessages::new().limit(limit.clamp(1, 50)))
         .await
         .context("fetch messages")?;
     let items: Vec<_> = msgs
         .into_iter()
-        .map(|m| json!({
-            "id": m.id.to_string(),
-            "author_id": m.author.id.to_string(),
-            "author": m.author.name,
-            "content": m.content,
-            "timestamp": m.timestamp.to_string(),
-            "attachments": m.attachments.iter().map(|a| a.url.clone()).collect::<Vec<_>>(),
-        }))
+        .map(|m| {
+            json!({
+                "id": m.id.to_string(),
+                "author_id": m.author.id.to_string(),
+                "author": m.author.name,
+                "content": m.content,
+                "timestamp": m.timestamp.to_string(),
+                "attachments": m.attachments.iter().map(|a| a.url.clone()).collect::<Vec<_>>(),
+            })
+        })
         .collect();
     Ok(json!({"messages": items, "count": items.len()}))
 }
 
-pub async fn get_member(ctx: &Context, guild_id: GuildId, user_id: UserId) -> anyhow::Result<Value> {
-    let m = guild_id.member(&ctx.http, user_id).await.context("fetch member")?;
+pub async fn get_member(
+    ctx: &Context,
+    guild_id: GuildId,
+    user_id: UserId,
+) -> anyhow::Result<Value> {
+    let m = guild_id
+        .member(&ctx.http, user_id)
+        .await
+        .context("fetch member")?;
     let roles: Vec<String> = m.roles.iter().map(|r| r.to_string()).collect();
     Ok(json!({
         "user_id": m.user.id.to_string(),
@@ -86,16 +111,18 @@ pub async fn list_roles(ctx: &Context, guild_id: GuildId) -> anyhow::Result<Valu
     let roles = guild_id.roles(&ctx.http).await.context("list roles")?;
     let mut items: Vec<_> = roles
         .into_iter()
-        .map(|(id, r)| json!({
-            "id": id.to_string(),
-            "name": r.name,
-            "color": r.colour.0,
-            "hoist": r.hoist,
-            "mentionable": r.mentionable,
-            "position": r.position,
-            "permissions": r.permissions.bits(),
-            "managed": r.managed,
-        }))
+        .map(|(id, r)| {
+            json!({
+                "id": id.to_string(),
+                "name": r.name,
+                "color": r.colour.0,
+                "hoist": r.hoist,
+                "mentionable": r.mentionable,
+                "position": r.position,
+                "permissions": r.permissions.bits(),
+                "managed": r.managed,
+            })
+        })
         .collect();
     items.sort_by(|a, b| b["position"].as_i64().cmp(&a["position"].as_i64()));
     Ok(json!({"roles": items, "count": items.len()}))

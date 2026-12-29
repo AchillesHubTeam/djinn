@@ -64,8 +64,8 @@ impl MlpClient {
             ));
         }
 
-        let parsed: Value =
-            serde_json::from_str(&text).context("failed to parse chat completion response as JSON")?;
+        let parsed: Value = serde_json::from_str(&text)
+            .context("failed to parse chat completion response as JSON")?;
 
         parsed
             .get("choices")

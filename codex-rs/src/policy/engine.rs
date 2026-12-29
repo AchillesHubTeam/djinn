@@ -35,7 +35,10 @@ pub async fn authorize(
             }
         }
     }
-    let has_admin = member.permissions.map(|p| p.administrator()).unwrap_or(false);
+    let has_admin = member
+        .permissions
+        .map(|p| p.administrator())
+        .unwrap_or(false);
     Ok(AuthzContext {
         is_owner,
         is_user_whitelisted,
@@ -45,7 +48,10 @@ pub async fn authorize(
 }
 
 pub fn can_use_bot(cfg: &Config, ctx: &AuthzContext) -> bool {
-    ctx.is_owner || ctx.is_user_whitelisted || ctx.is_role_whitelisted || (cfg.public_mode && ctx.has_admin)
+    ctx.is_owner
+        || ctx.is_user_whitelisted
+        || ctx.is_role_whitelisted
+        || (cfg.public_mode && ctx.has_admin)
 }
 
 pub fn can_run_tool(ctx: &AuthzContext, risk: RiskTier) -> bool {

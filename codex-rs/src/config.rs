@@ -1,4 +1,4 @@
-﻿use std::env;
+use std::env;
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -62,4 +62,3 @@ fn required(key: &str) -> anyhow::Result<String> {
 fn env_or(key: &str, default: &str) -> String {
     env::var(key).unwrap_or_else(|_| default.to_string())
 }
-

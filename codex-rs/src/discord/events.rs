@@ -1,4 +1,4 @@
-﻿use std::sync::Arc;
+use std::sync::Arc;
 
 use serenity::all::{
     Command, Context, CreateInteractionResponse, CreateInteractionResponseMessage, EventHandler,
@@ -66,7 +66,10 @@ impl BotHandler {
         let Some(me) = ctx.cache.current_user() else {
             return out;
         };
-        for mention in [format!("<@{}>", me.id.get()), format!("<@!{}>", me.id.get())] {
+        for mention in [
+            format!("<@{}>", me.id.get()),
+            format!("<@!{}>", me.id.get()),
+        ] {
             if out.starts_with(&mention) {
                 out = out[mention.len()..].trim_start().to_string();
                 break;
@@ -235,7 +238,9 @@ impl EventHandler for BotHandler {
         if let Interaction::Command(cmd) = interaction {
             match cmd.data.name.as_str() {
                 "whitelist" => {
-                    if let Err(e) = whitelist::handle_whitelist_command(&ctx, &cmd, &self.agent).await {
+                    if let Err(e) =
+                        whitelist::handle_whitelist_command(&ctx, &cmd, &self.agent).await
+                    {
                         let _ = cmd
                             .create_response(
                                 &ctx.http,

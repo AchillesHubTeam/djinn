@@ -1,4 +1,4 @@
-﻿mod agent;
+mod agent;
 mod config;
 mod discord;
 mod llm;
@@ -42,4 +42,3 @@ async fn main() -> anyhow::Result<()> {
     client.start().await?;
     Ok(())
 }
-

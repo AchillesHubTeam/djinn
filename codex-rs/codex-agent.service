@@ -1,0 +1,25 @@
+[Unit]
+Description=Codex Discord Agent
+Documentation=https://github.com/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=codex-agent
+Group=codex-agent
+WorkingDirectory=/opt/codex-agent
+EnvironmentFile=/opt/codex-agent/.env
+ExecStart=/opt/codex-agent/target/release/codex-discord-agent
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+# Hardening (optional, adjust as needed)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/codex-agent
+
+[Install]
+WantedBy=multi-user.target

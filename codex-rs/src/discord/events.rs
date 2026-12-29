@@ -116,7 +116,7 @@ impl BotHandler {
         let (is_user_whitelisted, is_role_whitelisted, has_admin) = match msg.guild_id {
             Some(guild_id) => {
                 let uid = msg.author.id.get();
-                let user_ok = self
+                let mut user_ok = self
                     .agent
                     .db()
                     .is_user_whitelisted(guild_id.get(), uid)
@@ -130,7 +130,25 @@ impl BotHandler {
                         .permissions
                         .map(|p| p.administrator())
                         .unwrap_or(false);
-                    for role_id in &member.roles {
+                    let role_ids = member.roles.clone();
+                    for role_id in role_ids {
+                        if self
+                            .agent
+                            .db()
+                            .is_role_whitelisted(guild_id.get(), role_id.get())
+                            .await
+                            .unwrap_or(false)
+                        {
+                            role_ok = true;
+                            break;
+                        }
+                    }
+                } else if let Ok(member) = guild_id.member(&ctx.http, msg.author.id).await {
+                    has_admin = member
+                        .permissions(&ctx.cache)
+                        .map(|p| p.administrator())
+                        .unwrap_or(false);
+                    for role_id in member.roles.clone() {
                         if self
                             .agent
                             .db()
@@ -165,7 +183,7 @@ impl BotHandler {
             }
             None => {
                 // DMs: no guild roles/admin context. Owner/whitelist checks still apply.
-                let user_ok = false;
+                let user_ok = self.agent.db().is_user_whitelisted(0, msg.author.id.get()).await.unwrap_or(false);
                 (user_ok, false, false)
             }
         };

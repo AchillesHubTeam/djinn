@@ -136,10 +136,11 @@ pub async fn set_slowmode(http: &Http, args: &Value) -> Result<Value> {
         .unwrap_or(0)
         .min(21_600) as u16;
     let reason = reason_str(args.get("reason")).unwrap_or("slowmode by agent");
-    let builder = EditChannel::new()
-        .rate_limit_per_user(seconds)
-        .audit_log_reason(reason);
-    channel_id.edit(http, builder).await?;
+    let builder = EditChannel::new().rate_limit_per_user(seconds);
+    channel_id
+        .edit(http, builder)
+        .await
+        .with_context(|| format!("failed to set slowmode on {channel_id} reason={reason}"))?;
     Ok(
         json!({"ok": true, "action":"set_slowmode","channel_id":channel_id.get(),"seconds":seconds,"reason":reason}),
     )

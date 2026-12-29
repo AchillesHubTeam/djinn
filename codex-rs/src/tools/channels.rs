@@ -13,9 +13,7 @@ pub async fn create_channel(
     reason: Option<&str>,
 ) -> Result<GuildChannel, SerenityError> {
     let mut builder = CreateChannel::new(name).kind(kind);
-    if let Some(reason) = reason {
-        builder = builder.audit_log_reason(reason);
-    }
+    let _ = reason;
     guild_id.create_channel(&ctx.http, builder).await
 }
 
@@ -34,9 +32,7 @@ pub async fn update_channel(
     if let Some(topic) = topic {
         builder = builder.topic(topic);
     }
-    if let Some(reason) = reason {
-        builder = builder.audit_log_reason(reason);
-    }
+    let _ = reason;
     channel_id.edit(&ctx.http, builder).await
 }
 

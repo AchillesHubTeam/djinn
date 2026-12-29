@@ -9,6 +9,12 @@ pub enum RiskTier {
     R3HighRisk,
 }
 
+impl RiskTier {
+    pub fn requires_confirmation(self) -> bool {
+        matches!(self, Self::R3HighRisk)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct AuthzContext {
     pub is_owner: bool,
@@ -25,7 +31,11 @@ pub async fn authorize(
 ) -> anyhow::Result<AuthzContext> {
     let user_id = member.user.id.get();
     let is_owner = user_id == cfg.owner_id;
-    let is_user_whitelisted = db.is_user_whitelisted(user_id).await?;
+    let is_user_whitelisted = if let Some(gid) = guild_id {
+        db.is_user_whitelisted(gid.get(), user_id).await?
+    } else {
+        false
+    };
     let mut is_role_whitelisted = false;
     if let Some(gid) = guild_id {
         for rid in &member.roles {
@@ -63,6 +73,16 @@ pub fn can_run_tool(ctx: &AuthzContext, risk: RiskTier) -> bool {
         RiskTier::R1LowWrite => ctx.is_user_whitelisted || ctx.is_role_whitelisted,
         RiskTier::R2Mod => ctx.is_user_whitelisted, // role-whitelist needs stricter flow (evidence/approval) - deny by default in v1
         RiskTier::R3HighRisk => false,
+    }
+}
+
+pub fn risk_for_tool(name: &str) -> RiskTier {
+    match name {
+        "get_guild_info" | "list_channels" | "get_channel" | "get_recent_messages" | "get_member" | "list_roles" => RiskTier::R0Read,
+        "create_role" | "update_role" | "assign_role" | "remove_role" | "create_channel" | "update_channel" | "set_slowmode" => RiskTier::R1LowWrite,
+        "timeout_member" | "kick_member" | "purge_messages" => RiskTier::R2Mod,
+        "ban_member" | "delete_role" | "delete_channel" => RiskTier::R3HighRisk,
+        _ => RiskTier::R3HighRisk,
     }
 }
 

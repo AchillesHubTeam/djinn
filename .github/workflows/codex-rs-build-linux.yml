@@ -1,0 +1,39 @@
+name: codex-rs-build-linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'codex-rs/**'
+      - '.github/workflows/codex-rs-build-linux.yml'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: codex-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: codex-rs
+      - name: Build release
+        run: cargo build --release --locked || cargo build --release
+      - name: Package binary
+        run: |
+          mkdir -p dist
+          cp target/release/codex-rs dist/codex-rs-linux-x86_64 || cp target/release/codex_rs dist/codex-rs-linux-x86_64
+          chmod +x dist/codex-rs-linux-x86_64
+          tar -C dist -czf codex-rs-linux-x86_64.tar.gz codex-rs-linux-x86_64
+          sha256sum codex-rs-linux-x86_64.tar.gz > codex-rs-linux-x86_64.tar.gz.sha256
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-rs-linux-x86_64
+          path: |
+            codex-rs/codex-rs-linux-x86_64.tar.gz
+            codex-rs/codex-rs-linux-x86_64.tar.gz.sha256
+          if-no-files-found: error

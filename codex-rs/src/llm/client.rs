@@ -8,6 +8,7 @@ pub struct MlpClient {
     base: String,
     key: String,
     model: String,
+    mode: String,
     max_tokens: u32,
     temperature: f32,
 }
@@ -24,6 +25,7 @@ impl MlpClient {
             base: cfg.mlp_base_url.trim_end_matches('/').to_string(),
             key: cfg.mlp_api_key.clone(),
             model: cfg.mlp_model.clone(),
+            mode: cfg.mlp_mode.clone(),
             max_tokens: cfg.mlp_max_tokens,
             temperature: cfg.mlp_temperature,
         }
@@ -31,15 +33,18 @@ impl MlpClient {
 
     pub async fn chat_completion(&self, messages: Vec<Value>, tools: Vec<Value>) -> Result<Value> {
         let url = format!("{}/chat/completions", self.base);
-        let body = json!({
+        let mut body = json!({
             "model": self.model,
             "messages": messages,
-            "tools": tools,
-            "tool_choice": "auto",
+            "mode": self.mode,
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "stream": false
         });
+        if !tools.is_empty() {
+            body["tools"] = json!(tools);
+            body["tool_choice"] = json!("auto");
+        }
 
         let resp = self
             .http

@@ -152,6 +152,33 @@ impl Db {
         Ok(res.rows_affected() > 0)
     }
 
+    pub async fn log_action(
+        &self,
+        guild_id: i64,
+        channel_id: i64,
+        actor_id: i64,
+        action: &str,
+        mode: &str,
+        status: &str,
+        summary: &str,
+    ) -> anyhow::Result<()> {
+        let _ = channel_id;
+        let evidence = serde_json::json!({"mode": mode, "status": status}).to_string();
+        self.audit(
+            Some(guild_id as u64),
+            actor_id as u64,
+            action,
+            "tool",
+            Some("channel"),
+            None,
+            status == "ok",
+            summary,
+            Some(evidence),
+            None,
+        )
+        .await
+    }
+
     pub async fn audit(
         &self,
         guild_id: Option<u64>,

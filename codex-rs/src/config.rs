@@ -7,6 +7,7 @@ pub struct Config {
     pub mlp_base_url: String,
     pub mlp_api_key: String,
     pub mlp_model: String,
+    pub mlp_mode: String,
     pub mlp_timeout_ms: u64,
     pub mlp_max_tokens: u32,
     pub mlp_temperature: f32,
@@ -26,9 +27,10 @@ impl Config {
         let owner_id = required("OWNER_ID")?
             .parse::<u64>()
             .map_err(|_| anyhow::anyhow!("OWNER_ID must be a Discord user id (u64)"))?;
-        let mlp_base_url = env_or("MLP_BASE_URL", "https://mlp.su/api/v1");
+        let mlp_base_url = env_or("MLP_BASE_URL", "https://ptero.pro/wp-json/mlp/v1");
         let mlp_api_key = required("MLP_API_KEY")?;
-        let mlp_model = env_or("MLP_MODEL", "gpt-4o-mini");
+        let mlp_model = env_or("MLP_MODEL", "gpt-6-luna:voyageage");
+        let mlp_mode = env_or("MLP_MODE", "fast");
         let mlp_timeout_ms = env_or("MLP_TIMEOUT_MS", "20000").parse().unwrap_or(20_000);
         let mlp_max_tokens = env_or("MLP_MAX_TOKENS", "512").parse().unwrap_or(512);
         let mlp_temperature = env_or("MLP_TEMPERATURE", "0.2").parse().unwrap_or(0.2);
@@ -44,6 +46,7 @@ impl Config {
             mlp_base_url,
             mlp_api_key,
             mlp_model,
+            mlp_mode,
             mlp_timeout_ms,
             mlp_max_tokens,
             mlp_temperature,

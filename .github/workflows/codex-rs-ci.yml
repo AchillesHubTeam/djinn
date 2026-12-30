@@ -1,4 +1,4 @@
-﻿name: codex-rs-ci
+name: codex-rs-ci
 
 on:
   workflow_dispatch:
@@ -25,3 +25,11 @@ jobs:
         run: cargo check --locked || cargo check
       - name: Cargo test
         run: cargo test --locked || cargo test
+      - name: Cargo build release (linux)
+        run: cargo build --release --locked || cargo build --release
+      - name: Upload linux binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-rs-linux-x86_64
+          path: codex-rs/target/release/codex-rs
+          if-no-files-found: error

@@ -13,42 +13,46 @@ use serenity::all::{Client, GatewayIntents};
 use std::sync::Arc;
 use tracing::{info, warn};
 
-use crate::agent::runtime::Agent;
+use crate::agent::runtime::AgentRuntime;
 use crate::config::Config;
-use crate::discord::BotHandler;
+use crate::discord::events::Handler;
 use crate::llm::client::MlpClient;
 use crate::store::db::Db;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    dotenvy::dotenv().ok();
-    obs::logger::init();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "codex_rs=info,serenity=warn".into()),
+        )
+        .init();
 
-    let config = Arc::new(Config::from_env().context(
-        "missing/invalid env (need DISCORD_TOKEN, OWNER_DISCORD_ID, MLP_BASE_URL, MLP_API_KEY, MLP_MODEL)",
-    )?);
-
-    let db = Db::open(&config.db_path).await?;
-    match db.cleanup_expired(config.store_retention_days).await {
-        Ok(deleted) => info!(
-            deleted = ?deleted,
-            retention_days = config.store_retention_days,
-            "db retention cleanup complete"
-        ),
-        Err(e) => warn!(error = %e, "db retention cleanup failed"),
-    }
-
-    let llm = MlpClient::new(config.clone());
-
-    let agent = Arc::new(Agent::new(config.clone(), db.clone(), llm));
+    let config = Arc::new(Config::load().context("failed to load config")?);
+    let db = Arc::new(
+        Db::connect(&config.db_path)
+            .await
+            .context("failed to connect database")?,
+    );
+    let llm = Arc::new(MlpClient::new(
+        config.mlp_base_url.clone(),
+        config.mlp_api_key.clone(),
+        config.mlp_model.clone(),
+    ));
+    let runtime = Arc::new(AgentRuntime::new(
+        Arc::clone(&config),
+        Arc::clone(&db),
+        Arc::clone(&llm),
+    ));
 
     let intents = GatewayIntents::GUILDS
         | GatewayIntents::GUILD_MESSAGES
         | GatewayIntents::GUILD_MEMBERS
         | GatewayIntents::MESSAGE_CONTENT;
 
+    let handler = Handler::new(Arc::clone(&runtime));
     let mut client = Client::builder(&config.discord_token, intents)
-        .event_handler(BotHandler::new(agent, config.clone(), db.clone()))
+        .event_handler(handler)
         .await
         .context("discord client build failed")?;
 

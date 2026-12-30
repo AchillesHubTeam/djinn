@@ -57,6 +57,9 @@ async fn main() -> anyhow::Result<()> {
         .context("discord client build failed")?;
 
     info!("starting codex-rs agentic discord bot");
-    client.start().await.context("discord client start failed")?;
+    client
+        .start()
+        .await
+        .context("discord client start failed")?;
     Ok(())
 }
